@@ -1,0 +1,22 @@
+{
+  "name": "azurite-rpg",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AZURITE - mini-RPG solo tour par tour (React + Node/Express + SQLite)",
+  "scripts": {
+    "setup": "npm install && npm --prefix server install && npm --prefix client install && npm run db:reset",
+    "db:reset": "npm --prefix server run db:reset",
+    "start": "npx --yes concurrently -n SERVER,CLIENT -c cyan,magenta \"npm --prefix server run start\" \"npm --prefix client run dev\"",
+    "dev": "npx --yes concurrently -n SERVER,CLIENT -c cyan,magenta \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "start:server": "npm --prefix server run start",
+    "start:client": "npm --prefix client run dev",
+    "test": "npm --prefix server run test",
+    "build": "npm --prefix client run build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

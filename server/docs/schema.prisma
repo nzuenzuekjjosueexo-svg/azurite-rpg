@@ -1,0 +1,127 @@
+// AZURITE - schéma de persistance
+// SQLite en local, portable vers PostgreSQL en changeant `provider` + DATABASE_URL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Player {
+  id         String      @id @default(uuid())
+  name       String
+  createdAt  DateTime    @default(now())
+  characters Character[]
+  saves      SaveSlot[]
+}
+
+model Character {
+  id       String @id @default(uuid())
+  playerId String
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  name    String
+  classId String
+
+  level       Int @default(1)
+  xp          Int @default(0)
+  gold        Int @default(120)
+  statPoints  Int @default(0)
+  skillPoints Int @default(1)
+
+  // Stats primaires investies (les stats dérivées sont recalculées à la volée)
+  str  Int @default(5)
+  agi  Int @default(5)
+  int  Int @default(5)
+  vit  Int @default(5)
+  luck Int @default(5)
+
+  currentHp Int @default(1)
+  currentMp Int @default(1)
+
+  zoneId   String @default("verdant_hollow")
+  unlocked String @default("[\"verdant_hollow\"]") // JSON: zones débloquées
+  defeats  Int    @default(0)
+  victories Int   @default(0)
+
+  // Progression de la campagne narrative
+  chapterIndex      Int    @default(0)
+  nodeIndex         Int    @default(0)
+  storyFlags        String @default("{}") // JSON: choix mémorisés
+  completedChapters String @default("[]") // JSON: ids des chapitres terminés
+  storyComplete     Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  inventory     InventoryItem[]
+  learnedSkills LearnedSkill[]
+  battles       Battle[]
+
+  @@index([playerId])
+}
+
+model InventoryItem {
+  id          String    @id @default(uuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  itemId       String // clé du catalogue statique
+  quantity     Int     @default(1)
+  equippedSlot String? // "weapon" | "armor" | "accessory" | null
+
+  @@index([characterId])
+}
+
+model LearnedSkill {
+  id          String    @id @default(uuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  skillId String
+  rank    Int    @default(1)
+
+  @@unique([characterId, skillId])
+  @@index([characterId])
+}
+
+model Battle {
+  id          String    @id @default(uuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  zoneId String
+  status String @default("active") // active | victory | defeat | fled
+  origin String @default("free")   // free | story
+  storyChapter Int?
+  storyNode    Int?
+  seed   String
+  turn   Int    @default(0)
+
+  stateJson  String // snapshot complet du combat
+  logJson    String @default("[]")
+  rewardJson String? // butin appliqué à la résolution
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([characterId])
+}
+
+model SaveSlot {
+  id       String @id @default(uuid())
+  playerId String
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  slot        Int
+  label       String
+  payloadJson String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([playerId, slot])
+}
